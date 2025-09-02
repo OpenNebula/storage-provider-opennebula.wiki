@@ -31,7 +31,7 @@ Before proceeding, gather the following information:
 * **OpenNebula credentials**: A user account and password with access to the necessary resources.
 
 
-Create a file named .env in your working directory with the following information:
+Create a file named .env in your working directory with the following information, and ensure it is included in the user’s environment variables:
 
 > [!IMPORTANT]
 > Replace the placeholder values (`<>`) with your specific installation details.
@@ -98,7 +98,7 @@ After running the command, press the Space bar or open `http://localhost:10350/`
 
 # Verify the CSI Deployment
 
-Check that the CSI node DaemonSet is running on all nodes:
+Check that the CSI DaemonSet is running on all nodes:
 ```shell
 $ kubectl get ds opennebula-csi-node -n kube-system --kubeconfig kubeconfig-workload.yaml
 NAME                  DESIRED   CURRENT   READY   UP-TO-DATE   AVAILABLE   NODE SELECTOR   AGE

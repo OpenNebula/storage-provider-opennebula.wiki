@@ -19,3 +19,8 @@ helm repo update opennebula-csi
 > Make sure to update `oneApiEndpoint` and `oneAuth` parameters when deploying the chart
 
 To verify that the controller and node servers have been deployed correctly, check that both the StatefulSet and DaemonSet have all their corresponding pods running.
+
+```shell
+kubectl get ds opennebula-csi-node -n kube-system
+kubectl get sts opennebula-csi-controller -n kube-system
+```
