@@ -1,0 +1,22 @@
+# Requirements
+Since the driver is intended to run on a CAPONE cluster, the same [requirements](https://github.com/OpenNebula/cluster-api-provider-opennebula/wiki/capi_install) defined in the CAPONE wiki have to be followed.
+
+
+# Installation
+The CSI plugin is deployed to Kubernetes using a Helm chart which provides all required manifests for running the plugin.
+
+The chart deploys two core components:
+
+- **Controller Server**: Deployed as a StatefulSet with a single replica. It watches for `PersistentVolumeClaim` and `VolumeAttachment` objects.
+- **Node Server**: Deployed as a DaemonSet. It enables volume operations such as mount and unmount
+
+Besides node and controller servers, the chart deploys StorageClasses, CSI Driver Object and RBAC Configuration.
+
+```shell
+helm repo add opennebula-csi https://opennebula.github.io/storage-provider-opennebula/charts/
+helm repo update opennebula-csi
+```
+> Make sure to update `oneApiEndpoint` and `oneAuth` parameters when deploying the chart
+
+To verify that the controller and node servers have been deployed correctly, check that both the Statefulset and Daemonset have all their corresponding pods running.
+
