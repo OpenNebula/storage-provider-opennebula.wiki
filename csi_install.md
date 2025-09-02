@@ -10,7 +10,7 @@ The chart deploys two core components:
 - **Controller Server**: Deployed as a StatefulSet with a single replica. It watches for `PersistentVolumeClaim` and `VolumeAttachment` objects.
 - **Node Server**: Deployed as a DaemonSet. It enables volume operations such as mount and unmount
 
-Besides node and controller servers, the chart deploys StorageClasses, CSI Driver Object and RBAC Configuration.
+Besides node and controller servers, the chart deploys StorageClasses, CSI driver object and RBAC Configuration.
 
 ```shell
 helm repo add opennebula-csi https://opennebula.github.io/storage-provider-opennebula/charts/
@@ -18,5 +18,4 @@ helm repo update opennebula-csi
 ```
 > Make sure to update `oneApiEndpoint` and `oneAuth` parameters when deploying the chart
 
-To verify that the controller and node servers have been deployed correctly, check that both the Statefulset and Daemonset have all their corresponding pods running.
-
+To verify that the controller and node servers have been deployed correctly, check that both the StatefulSet and DaemonSet have all their corresponding pods running.

@@ -1,6 +1,6 @@
 # Overview
 
-This repository contains an implementation of a [Container Storage Interface](https://kubernetes-csi.github.io/docs/) (CSI) driver for OpenNebula. Adding the abilty to define persistent volumes in [CAPONE](https://github.com/OpenNebula/cluster-api-provider-opennebula) clusters
+This repository contains an implementation of a [Container Storage Interface](https://kubernetes-csi.github.io/docs/) (CSI) driver for OpenNebula. Adding the ability to define persistent volumes in [CAPONE](https://github.com/OpenNebula/cluster-api-provider-opennebula) clusters
 
 Kubernetes communicates with the driver through gRPC endpoints that provide three CSI services:
 

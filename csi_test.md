@@ -1,4 +1,3 @@
-
 # Testing PersistentVolumeClaims
 This example demonstrates how to deploy a Deployment with 2 replicas, where both Pods are scheduled on the same node and share a `ReadWriteOnce` PersistentVolumeClaim (PVC) provisioned via the `opennebula-fs` StorageClass.
 
