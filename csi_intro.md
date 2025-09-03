@@ -9,7 +9,7 @@ Kubernetes communicates with the driver through gRPC endpoints that provide thre
 - **Identity Service**: Reports plugin capabilities, health, and metadata.
 
 
-A Headless Plugin deployment is used, where the Controller and Node services are combined into a single component.
+A [Headless Plugin](https://github.com/container-storage-interface/spec/blob/v1.11.0/spec.md#architecture) deployment is used, where the Controller and Node services are combined into a single component.
 
 Depending on the injected sidecars, the plugin executes either the Controller or Node Server functionality. The gRPC server includes all service listeners, but only those associated with the active sidecars are used.
 
@@ -18,8 +18,8 @@ Depending on the injected sidecars, the plugin executes either the Controller or
 +-------------------------------------------+
 |  +------------+           +------------+  |
 |  |    K8s     |   gRPC    |    CSI     |  |
-|  +------------+----------->  Services  |  |
-|                           +------------+  |
+|  |            +----------->  Services  |  |
+|  +------------+           +------------+  |
 +-------------------------------------------+
 
 ```

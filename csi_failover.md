@@ -1,5 +1,5 @@
 # Failover Test
-This example demonstrates a Deployment with a single pod using a RWO PVC, which can be moved to another node if the original node fails. 
+This example demonstrates a Deployment with a single pod using a RWO PVC, which can be moved to another node if the original node fails.
 The PVC remains available and its data stays intact.
 
 ### Step 1: Create a PVC

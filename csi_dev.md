@@ -31,7 +31,7 @@ Before proceeding, gather the following information:
 * **OpenNebula credentials**: A user account and password with access to the necessary resources.
 
 
-Create a file named .env in your working directory with the following information, and ensure it is included in the user’s environment variables:
+Create a file named .env in your working directory with the following information (there exists an example `.env.sample` file in the repository), and ensure it is included in the user’s environment variables:
 
 > [!IMPORTANT]
 > Replace the placeholder values (`<>`) with your specific installation details.
@@ -71,6 +71,13 @@ make mgmt-cluster-create
 Before proceeding with the workload cluster deployment, ensure the management cluster has been initialized by running.
 ```shell
 kubectl get pods -A
+```
+
+You should see an output similar to this one, with the capone-controller-manager up and running:
+```
+NAMESPACE      NAME                   READY   STATUS    RESTARTS      AGE
+capone-system  capone-controller-...  1/1     Running   0             10m
+[...]
 ```
 
 ### Step 2: Deploy the Workload Cluster
@@ -118,4 +125,75 @@ Then, verify that the CSI controller StatefulSet is healthy:
 $ kubectl get sts opennebula-csi-controller -n kube-system --kubeconfig kubeconfig-workload.yaml
 NAME                        READY   AGE
 opennebula-csi-controller   1/1     5m56s
+```
+
+From now, any change to the CSI driver code base will be redeployed on the development Kubernetes cluster automatically with Tilt.
+
+# Debugging with Tilt
+
+In order to debug the Opennebula CSI driver with tilt, you should follow the steps above until [Step 3: Build and Deploy the CSI Driver](#step-3-build-and-deploy-the-csi-driver). Then, instead of executing `make tilt-up` execute:
+
+``` shell
+make tilt-up-debug
+```
+
+This will build a CSI driver container with a delve debug server exposing the specified `DEBUG_PORT` (5000 by default) port for debugging.
+
+Then, you can port-forward the pod PORT to your localhost through `kubectl`:
+
+```shell
+kubectl port-forward pod/opennebula-csi-controller-0 <local_port>:<DEBUG_PORT> &
+```
+
+e.g.
+
+```shell
+kubectl port-forward pod/opennebula-csi-controller-0 5001:5000 &
+```
+
+Now, you can start debugging the OpenNebula CSI driver from your IDE or debug client connecting to that remote port, e.g. in Visual Code:
+
+```json
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Connect to server",
+            "type": "go",
+            "request": "attach",
+            "mode": "remote",
+            "remotePath": "${workspaceFolder}",
+            "port": 5001,
+            "host": "127.0.0.1"
+        }
+    ]
+}
+```
+
+# Cleaning up
+
+First, delete the CSI driver deployment done with Tilt:
+```shell
+make tilt-down
+```
+
+or in case you started it in debug mode:
+
+```shell
+make tilt-down-debug
+```
+
+Then you can destroy the workload cluster:
+```shell
+make workload-cluster-destroy
+```
+
+And once the workload cluster is destroyed (i.e. the workload cluster OpenNebula VM machines have been destroyed) you can proceed to delete the management cluster that is running in Kind:
+```shell
+make mgmt-cluster-destroy
+```
+
+Finally, if you want to clean all the built artifacts and temporary directories you can also execute
+```shell
+make clean
 ```
