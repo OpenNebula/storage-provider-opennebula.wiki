@@ -9,19 +9,19 @@ This section walks through the process of deploying the CSI driver on a CAPONE c
 These steps are automated with several Makefile targets for your convenience.
 
 ### Requirements
-
-* Docker must be installed on the machine.
-
-  When using a local insecure container registry, the container runtime must be configured to trust it.
+* **Kubectl**: Required for interacting with both the management and workload clusters.
+* **Docker**: Must be installed on the machine.
+  * When using a local insecure container registry, the container runtime must be configured to trust it.
   For Docker, add the registry to the list of insecure registries in `/etc/docker/daemon.json` (for reference, the value of `<REGISTRY_IP>` is defined in the section below):
-  ```json
-  {
-    "insecure-registries": ["<REGISTRY_IP>:5005"]
-  }
-  ```
- * Virtual Networks (VNETs) required by [CAPONE chart](https://github.com/OpenNebula/cluster-api-provider-opennebula/wiki/capi_install#networking):
+    ```json
+    {
+      "insecure-registries": ["<REGISTRY_IP>:5005"]
+    }
+    ```
+ * **Virtual Networks (VNETs)** required by [CAPONE chart](https://github.com/OpenNebula/cluster-api-provider-opennebula/wiki/capi_install#networking), with the following network names:
    * PUBLIC NETWORK NAME: service
    * PRIVATE NETWORK NAME: private
+   > To use different network names, the chart installation in the Makefile can be edited.
 
 ### Step 0: Env Definition File
 Before proceeding, gather the following information:
@@ -44,18 +44,20 @@ ONE_XMLRPC=http://<OPENNEBULA_ENDPOINT>:2633/RPC2
 ONE_AUTH=<USERNAME>:<PASSWORD>
 DEBUG_PORT=5000
 WORKLOAD_CLUSTER_NAME=capone-workload
+WORKER_NODES=2
 ```
 
 Below is a complete description of all the variables:
 
 | Variable Name                 | Description                                                      |
 |-------------------------------|------------------------------------------------------------------|
-| `LOCAL_REGISTRY`              | Local container registry to push CSI driver image.              |
+| `LOCAL_REGISTRY`              | Local container registry to push CSI driver image.               |
 | `LOCAL_TAG`                   | Tag to use for the CSI Driver image.                             |
 | `ONE_XMLRPC`                  | OpenNebula XML-RPC endpoint URL.                                 |
 | `ONE_AUTH`                    | Authentication credentials for OpenNebula (`user:password`).     |
 | `DEBUG_PORT`                  | Port for tilt debugging.                                         |
 | `WORKLOAD_CLUSTER_NAME`       | Name of the workload cluster to create.                          |
+| `WORKER_NODES`                | Number of worker nodes in the workload cluster.                  |
 
 
 ### Step 1: Create the Local Management Cluster
@@ -64,6 +66,11 @@ Run the following command in the root directory of the repository:
 
 ```shell
 make mgmt-cluster-create
+```
+
+Before proceeding with the workload cluster deployment, ensure the management cluster has been initialized by running.
+```shell
+kubectl get pods -A
 ```
 
 ### Step 2: Deploy the Workload Cluster
@@ -82,9 +89,10 @@ make workload-cluster-kubeconfig
 Finally, confirm that the cluster is up and running before proceeding with the CSI driver installation:
 ```shell
 $ kubectl get nodes --kubeconfig kubeconfig-workload.yaml
-NAME                               STATUS   ROLES           AGE   VERSION
-capone-workload-md-0-m7wgz-xrp6b   Ready    <none>          30s   v1.31.4
-capone-workload-tk8ms              Ready    control-plane   86s   v1.31.4
+NAME                               STATUS   ROLES           AGE    VERSION
+capone-workload-584br              Ready    control-plane   3m3s   v1.31.4
+capone-workload-md-0-nsjcr-7j4mm   Ready    <none>          104s   v1.31.4
+capone-workload-md-0-nsjcr-t4fcb   Ready    <none>          89s    v1.31.4
 ```
 
 ### Step 3: Build and Deploy the CSI Driver
@@ -102,7 +110,7 @@ Check that the CSI DaemonSet is running on all nodes:
 ```shell
 $ kubectl get ds opennebula-csi-node -n kube-system --kubeconfig kubeconfig-workload.yaml
 NAME                  DESIRED   CURRENT   READY   UP-TO-DATE   AVAILABLE   NODE SELECTOR   AGE
-opennebula-csi-node   2         2         2       2            2           <none>          4m36s
+opennebula-csi-node   3         3         3       3            3           <none>          82s
 ```
 
 Then, verify that the CSI controller StatefulSet is healthy:
