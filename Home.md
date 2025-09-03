@@ -6,6 +6,9 @@
 
 * [Overview](csi_intro)
 * [Installation and Requirements](csi_install)
-* [Testing PersistentVolumeClaims](csi_test)
+* Testing PersistentVolumeClaims
+  * [Shared PVC Test](csi_test)
+  * [Cordon and Drain Test](csi_cordon_drain)
+  * [Failover Tests](csi_failover)
 * Developer Information
   * [Development environment](csi_dev)

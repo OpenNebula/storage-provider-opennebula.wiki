@@ -1,11 +1,11 @@
-# Testing PersistentVolumeClaims
+# Shared PVC Test
 This example demonstrates how to deploy a Deployment with 2 replicas, where both Pods are scheduled on the same node and share a `ReadWriteOnce` PersistentVolumeClaim (PVC) provisioned via the `opennebula-fs` StorageClass.
 
 Both Pods write to a shared file inside the volume, demonstrating that the PVC is accessible to multiple containers on the same node.
 
 > The test assumes that the CSI plugin has already been deployed on a CAPONE cluster.
 
-### Step 1:
+### Step 1: Create a PVC
 The YAML below defines a PVC that requests 1Gi of storage:
 ```shell
 # PersistentVolumeClaim definition
