@@ -94,18 +94,15 @@ capone-workload-md-0-dmlwv-t65nc   Ready    <none>          8m54s   v1.31.4
 ```
 
 ### Step 5: Handle VolumeAttachment
-Delete the VolumeAttachment and remove finalizers so the PVC can attach to a new node:
-```shell
-$ kubectl get volumeattachment -A
-NAME       ATTACHER            PV         NODE                               ATTACHED
-csi-<XX>   csi.opennebula.io   pvc-<ID>   capone-workload-md-0-dmlwv-mvdpm   true
-```
 
-```shell
-$ kubectl delete volumeattachment csi-<XX>
-$ kubectl patch volumeattachment csi-<XX> --type=merge -p '{"metadata":{"finalizers":null}}'
-```
-> This step is always required to allow the PVC to detach from the old node and attach to the new node.
+When a node fails, Kubernetes keeps the `VolumeAttachment` object, assuming the volume is still attached to that node.
+The Attach/Detach controller automatically takes care of this:
+
+* After ~6 minutes (default timeout), it detects the node is not recovering.
+* It triggers the detach function in the CSI driver.
+* The VolumeAttachment is deleted, and the PVC becomes available to attach to a new node.
+
+This behavior is intentional, designed to avoid false positives during partial network outages.
 
 ### Step 6: Verify Pod Failover
 
