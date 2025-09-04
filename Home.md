@@ -9,6 +9,6 @@
 * Testing PersistentVolumeClaims
   * [Shared PVC Test](csi_test)
   * [Cordon and Drain Test](csi_cordon_drain)
-  * [Failover Tests](csi_failover)
+  * [Failover Test](csi_failover)
 * Developer Information
   * [Development environment](csi_dev)
