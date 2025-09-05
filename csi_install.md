@@ -12,11 +12,19 @@ The chart deploys two core components:
 
 Besides node and controller servers, the chart deploys StorageClasses, CSI driver object and RBAC Configuration.
 
+### Add the Helm repository
 ```shell
 helm repo add opennebula-csi https://opennebula.github.io/storage-provider-opennebula/charts/
 helm repo update opennebula-csi
 ```
+
+### Deploy the chart
 > Make sure to update `oneApiEndpoint` and `oneAuth` parameters when deploying the chart
+```shell
+helm upgrade --install opennebula-csi opennebula-csi/opennebula-csi \
+             --set oneApiEndpoint=http://<OpenNebula Endpoint>:2633/RPC2 \
+             --set oneAuth=oneadmin:<password>
+```
 
 To verify that the controller and node servers have been deployed correctly, check that both the StatefulSet and DaemonSet have all their corresponding pods running.
 
