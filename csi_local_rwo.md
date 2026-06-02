@@ -169,7 +169,7 @@ export TEST_ID=patched-local-rwo-xfs
 Create the PVC and writer:
 
 ```shell
-export VALIDATION_DIR="$HOME/csi-validation-artifacts/${TEST_ID}-$(date +%Y%m%d-%H%M%S)"
+export VALIDATION_DIR="$HOME/csi-validation-artifacts/${TEST_ID}"
 mkdir -p "$VALIDATION_DIR"
 
 cat > "$VALIDATION_DIR/rwo-test.yaml" <<EOF
