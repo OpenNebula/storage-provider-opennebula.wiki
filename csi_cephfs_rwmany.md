@@ -94,7 +94,7 @@ spec:
       storage: 2Gi
 ```
 
-## Expansion Caveat
+## Expansion Notes
 
 CephFS RWMany controller-side expansion was validated. Kubernetes may emit:
 

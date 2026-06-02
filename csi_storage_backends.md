@@ -5,7 +5,7 @@ The OpenNebula CSI driver provisions volumes from explicitly configured OpenNebu
 | Backend | Datastore type | Access mode | Use case |
 |---|---|---:|---|
 | Local disk | `IMAGE` | RWO | Node-sensitive attached persistent disk |
-| Ceph RBD | `IMAGE` | RWO | Shared/remote storage; can be reattached across nodes through the CSI/OpenNebula attach flow |
+| Ceph RBD | `IMAGE` | RWO | Shared/remote storage. Volumes can be reattached across nodes through the CSI/OpenNebula attach flow |
 | CephFS | `FILE` | RWMany | Shared filesystem mounted by multiple pods |
 
 ## Local IMAGE Datastore
@@ -91,4 +91,4 @@ parameters:
   csi.storage.k8s.io/node-stage-secret-namespace: kube-system
 ```
 
-See [CephFS RWMany](csi_cephfs_rwmany) for datastore attributes, Ceph caps, secrets, and caveats.
+See [CephFS RWMany](csi_cephfs_rwmany) for datastore attributes, Ceph caps, secrets, and operational notes.
