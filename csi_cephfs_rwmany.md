@@ -255,7 +255,7 @@ ONE_CSI_ALLOWED_DATASTORE_TYPES=cephfs
 ```shell
 export PVC=cephfs-rwm-smoke
 export SC=opennebula-cephfs-rwm
-export VALIDATION_DIR="$HOME/csi-validation-artifacts/cephfs-rwm-clean-retest-$(date +%Y%m%d-%H%M%S)"
+export VALIDATION_DIR="$HOME/csi-validation-artifacts/cephfs-rwm-clean-retest"
 mkdir -p "$VALIDATION_DIR"
 
 cat > "$VALIDATION_DIR/cephfs-rwm.yaml" <<EOF
