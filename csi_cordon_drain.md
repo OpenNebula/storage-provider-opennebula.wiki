@@ -1,5 +1,7 @@
 # Cordon and Drain Test
-This example shows a test of a Deployment with one pod using a RWO PVC, which moves to another node when the original node is cordoned and drained, while the PVC remains available with its data intact.
+This example shows a test of a Deployment with one pod using a RWO PVC backed by storage that is attachable from another node. The pod moves when the original node is cordoned and drained, while the PVC data remains intact.
+
+> This cross-node scenario depends on attachment state, node health, controller reconciliation, and backend availability. Local `IMAGE` datastore volumes are placement-sensitive and not generally portable across nodes. Ceph RBD-backed RWO volumes use shared/remote storage and can be reattached across nodes through the CSI/OpenNebula detach and attach flow. See [Storage Backends](csi_storage_backends).
 
 ### Step 1: Create a PVC
 

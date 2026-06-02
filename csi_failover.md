@@ -1,6 +1,8 @@
 # Failover Test
-This example demonstrates a Deployment with a single pod using a RWO PVC, which can be moved to another node if the original node fails.
-The PVC remains available and its data stays intact.
+This example demonstrates a Deployment with a single pod using a RWO PVC backed by storage that is attachable from another node. The pod can move to another node after the original node fails and the attachment state has been reconciled.
+The PVC data remains intact.
+
+> This cross-node scenario depends on attachment state, node health, controller reconciliation, and backend availability. Local `IMAGE` datastore volumes are placement-sensitive and not generally portable across nodes. Ceph RBD-backed RWO volumes use shared/remote storage and can be reattached across nodes through the CSI/OpenNebula detach and attach flow. See [Storage Backends](csi_storage_backends).
 
 ### Step 1: Create a PVC
 
@@ -98,11 +100,11 @@ capone-workload-md-0-dmlwv-t65nc   Ready    <none>          8m54s   v1.31.4
 When a node fails, Kubernetes keeps the `VolumeAttachment` object, assuming the volume is still attached to that node.
 The Attach/Detach controller automatically takes care of this:
 
-* After ~6 minutes (default timeout), it detects the node is not recovering.
+* According to the cluster controller timing, it detects that the node is not recovering.
 * It triggers the detach function in the CSI driver.
 * The VolumeAttachment is deleted, and the PVC becomes available to attach to a new node.
 
-This behavior is intentional, designed to avoid false positives during partial network outages.
+The timing depends on Kubernetes controller configuration and the environment.
 
 ### Step 6: Verify Pod Failover
 

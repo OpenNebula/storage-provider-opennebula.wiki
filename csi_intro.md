@@ -1,47 +1,35 @@
 # Overview
 
-This repository contains an implementation of a [Container Storage Interface](https://kubernetes-csi.github.io/docs/) (CSI) driver for Kubernetes on OpenNebula environments, adding the ability to define persistent volumes in [CAPONE](https://github.com/OpenNebula/cluster-api-provider-opennebula) clusters
+This repository contains an implementation of a [Container Storage Interface](https://kubernetes-csi.github.io/docs/) (CSI) driver for Kubernetes on OpenNebula environments, adding persistent storage integration for Kubernetes clusters running on OpenNebula.
 
 Kubernetes communicates with the driver through gRPC endpoints that provide three CSI services:
 
-- **Controller Service**: A centralized component responsible for provisioning, attaching, and deleting volumes.
-- **Node Service**: Handles volume publishing on the node where the storage volume is provisioned.
-- **Identity Service**: Reports plugin capabilities, health, and metadata.
+* **Controller Service**: provisions, attaches, expands, and deletes volumes.
+* **Node Service**: publishes volumes on the node where they are consumed.
+* **Identity Service**: reports plugin capabilities, health, and metadata.
 
+A [Headless Plugin](https://github.com/container-storage-interface/spec/blob/v1.11.0/spec.md#architecture) deployment is used. Controller and node pods run the CSI service binary with the sidecars appropriate for each role.
 
-A [Headless Plugin](https://github.com/container-storage-interface/spec/blob/v1.11.0/spec.md#architecture) deployment is used, where the Controller and Node services are combined into a single component.
+## Storage Paths
 
-Depending on the injected sidecars, the plugin executes either the Controller or Node Server functionality. The gRPC server includes all service listeners, but only those associated with the active sidecars are used.
+The validated storage paths are:
 
-```
-                                 CAPONE Node
-+-------------------------------------------+
-|  +------------+           +------------+  |
-|  |    K8s     |   gRPC    |    CSI     |  |
-|  |            +----------->  Services  |  |
-|  +------------+           +------------+  |
-+-------------------------------------------+
+| Backend | OpenNebula datastore | Primary access mode | Notes |
+|---|---|---:|---|
+| Local disk | `IMAGE` | RWO | Attached persistent disk with ext4 or XFS |
+| Ceph RBD | `IMAGE` | RWO | Attached persistent RBD-backed disk with ext4 or XFS |
+| CephFS | `FILE` | RWMany | Dynamically provisioned shared filesystem subvolume |
 
-```
+See [Storage Backends](csi_storage_backends) for configuration details.
 
 ## Access and Volume Modes
 
-The driver supports the following modes for PersistentVolumes:
-* **Access Modes**:
-  - **ReadWriteOnce** (RWO): The volume can be mounted as read-write by a single node.
-  - **ReadOnlyMany** (ROX): The volume can be mounted as read-only by multiple nodes.
-* **Volume Modes**:
-  - **Filesystem**: The volume is formatted with a filesystem and can be mounted by pods.
-  - **Block**: The volume is exposed as a raw block device for direct use by applications.
+Disk-backed OpenNebula `IMAGE` datastore volumes support `ReadWriteOnce` and `ReadOnlyMany`. Filesystem and raw `Block` volume modes are available on the disk path.
 
-## StorageClasses
-The driver provides several predefined StorageClasses for the `csi.opennebula.io` provider:
+CephFS `FILE` datastore volumes use the shared-filesystem path. The validated CephFS workflow uses filesystem volumes with `ReadWriteMany` access for simultaneous mounts and shared writes across pods.
 
-| Name                       | Type       | Reclaim Policy |
-|----------------------------|------------|----------------|
-| opennebula-storage         | Block      | Delete         |
-| opennebula-storage-preserve| Block      | Retain         |
-| opennebula-fs              | Filesystem | Delete         |
-| opennebula-fs-preserve     | Filesystem | Retain         |
+## Volume Expansion
 
-Internally, each of these StorageClasses is backed by an OpenNebula persistent image disk attached to a Kubernetes node VM. For the filesystem-backed StorageClasses (`opennebula-fs` and `opennebula-fs-preserve`), the default `fsType` is `ext4`.
+Expansion has been validated from `2Gi` to `4Gi` for local RWO, Ceph RBD RWO, and CephFS RWMany paths.
+
+Local `IMAGE` datastore expansion needs special handling because OpenNebula canonical image `SIZE` may remain stale after a successful resize. The driver persists CSI requested-size metadata and restores the effective expanded size during attach. See [Local RWO Expansion](csi_local_rwo_expansion).
