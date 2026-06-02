@@ -50,13 +50,8 @@ PASS: Ceph RBD RWO compatibility validated.
 PASS: CephFS RWMany dynamic provisioning, expansion, shared visibility, pod churn, remount persistence, and cleanup validated.
 ```
 
-For the backend-specific validation notes behind these results, see [Local RWO Expansion](csi_local_rwo_expansion), [Ceph RBD RWO](csi_ceph_rbd_rwo), and [CephFS RWMany](csi_cephfs_rwmany).
+The reproducible setup, validation commands, expected outputs, operational notes, and cleanup steps live on the backend pages:
 
-## Detailed Validation Runbooks
-
-The reproducible command sequences and expected outputs are maintained in dedicated runbooks:
-
-* [Validation Runbooks](csi_validation_runbooks)
-* [Local RWO Validation](csi_validation_local_rwo)
-* [Ceph RBD RWO Validation](csi_validation_ceph_rbd_rwo)
-* [CephFS RWMany Validation](csi_validation_cephfs_rwmany)
+* [Local RWO](csi_local_rwo)
+* [Ceph RBD RWO](csi_ceph_rbd_rwo)
+* [CephFS RWMany](csi_cephfs_rwmany)

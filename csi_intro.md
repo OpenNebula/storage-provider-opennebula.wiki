@@ -32,4 +32,4 @@ CephFS `FILE` datastore volumes use the shared-filesystem path. The validated Ce
 
 Expansion has been validated from `2Gi` to `4Gi` for local RWO, Ceph RBD RWO, and CephFS RWMany paths.
 
-Local `IMAGE` datastore expansion needs special handling because OpenNebula canonical image `SIZE` may remain stale after a successful resize. The driver persists CSI requested-size metadata and restores the effective expanded size during attach. See [Local RWO Expansion](csi_local_rwo_expansion).
+Local `IMAGE` datastore expansion needs special handling because OpenNebula canonical image `SIZE` may remain stale after a successful resize. The driver persists CSI requested-size metadata and restores the effective expanded size during attach. See [Local RWO](csi_local_rwo).
