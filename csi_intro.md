@@ -15,7 +15,7 @@ A [Headless Plugin](https://github.com/container-storage-interface/spec/blob/v1.
 The validated storage paths are:
 
 | Backend | OpenNebula datastore | Primary access mode | Notes |
-|---|---|---:|---|
+|---|---|---|---|
 | Local disk | `IMAGE` | RWO | Attached persistent disk with ext4 or XFS |
 | Ceph RBD | `IMAGE` | RWO | Attached persistent RBD-backed disk with ext4 or XFS |
 | CephFS | `FILE` | RWMany | Dynamically provisioned shared filesystem subvolume |

@@ -7,7 +7,7 @@ The OpenNebula Kubernetes CSI driver provides persistent storage integration for
 ## Validated Backends
 
 | Backend | Access mode | Validation status |
-|---|---:|---|
+|---|---|---|
 | Local `IMAGE` datastore | RWO | ext4/XFS expansion and detach/reattach validated |
 | Ceph RBD `IMAGE` datastore | RWO | ext4/XFS expansion and detach/reattach validated |
 | CephFS `FILE` datastore | RWMany | Dynamic provisioning, shared writes, expansion, remount persistence, and cleanup validated |

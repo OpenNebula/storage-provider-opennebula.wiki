@@ -84,6 +84,14 @@ Keep this package when rebuilding the runtime image.
 
 ## 4. Helm Values
 
+The chart repository includes a ready-to-adapt example values profile for this scenario:
+
+```text
+helm/opennebula-csi/examples/values-local-rwo-validation.yaml
+```
+
+Use it as a starting point and replace the OpenNebula XML-RPC endpoint, credentials secret, image tag, and local `IMAGE` datastore ID for the target environment.
+
 The RWO profile includes local and Ceph RBD StorageClasses so the same flow can validate both paths:
 
 ```shell

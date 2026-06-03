@@ -184,6 +184,14 @@ kubectl -n "$CSI_NS" get secret cephfs-node-stage \
 
 ## 6. Helm Values
 
+The chart repository includes a ready-to-adapt example values profile for this scenario:
+
+```text
+helm/opennebula-csi/examples/values-cephfs-rwmany-validation.yaml
+```
+
+Use it as a starting point and replace the OpenNebula XML-RPC endpoint, credentials secret, image tag, CephFS `FILE` datastore ID, CephFS subvolume group, and secret namespace if they differ in the target environment.
+
 ```shell
 cat > /tmp/values-csi-patched-rwm-cephfs.yaml <<EOF
 oneApiEndpoint: "${ONE_XMLRPC}"
