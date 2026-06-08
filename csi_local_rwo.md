@@ -8,7 +8,7 @@ This runbook validates local OpenNebula `IMAGE` datastore RWO volumes for ext4 a
 StorageClasses: opennebula-local-rwo-ext4, opennebula-local-rwo-xfs
 Datastore ID:   100
 Backend:        local IMAGE datastore
-Image:          ghcr.io/opennebula-csi:v0.5.15-expand-metadata
+Image:          ghcr.io/opennebula-csi:v1.0-expand-metadata
 ```
 
 The flow expands a PVC from `2Gi` to `4Gi`, captures CSI requested-size metadata, detaches the writer, attaches a reader, and verifies expanded capacity and probe-data persistence.
