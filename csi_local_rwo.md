@@ -8,7 +8,7 @@ This runbook validates local OpenNebula `IMAGE` datastore RWO volumes for ext4 a
 StorageClasses: opennebula-local-rwo-ext4, opennebula-local-rwo-xfs
 Datastore ID:   100
 Backend:        local IMAGE datastore
-Image:          ghcr.io/javierpalomarestorrecilla/opennebula-csi:v0.5.15-expand-metadata-65281a3
+Image:          ghcr.io/opennebula-csi:v0.5.15-expand-metadata
 ```
 
 The flow expands a PVC from `2Gi` to `4Gi`, captures CSI requested-size metadata, detaches the writer, attaches a reader, and verifies expanded capacity and probe-data persistence.
@@ -22,8 +22,8 @@ set -euo pipefail
 export NAMESPACE=csi-validation
 export CSI_NS=kube-system
 export RELEASE=opennebula-csi
-export IMAGE_REPOSITORY="ghcr.io/javierpalomarestorrecilla/opennebula-csi"
-export IMAGE_TAG="v0.5.15-expand-metadata-65281a3"
+export IMAGE_REPOSITORY="ghcr.io/opennebula-csi"
+export IMAGE_TAG="v1.0-expand-metadata"
 export ONE_XMLRPC="http://192.168.150.1:2633/RPC2" # Validation-lab example only.
 
 kubectl get ns "$NAMESPACE" || kubectl create namespace "$NAMESPACE"

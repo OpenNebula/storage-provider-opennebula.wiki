@@ -24,8 +24,8 @@ set -euo pipefail
 export NAMESPACE=csi-validation
 export CSI_NS=kube-system
 export RELEASE=opennebula-csi
-export IMAGE_REPOSITORY="ghcr.io/javierpalomarestorrecilla/opennebula-csi"
-export IMAGE_TAG="v0.5.15-expand-metadata-65281a3"
+export IMAGE_REPOSITORY="ghcr.io/opennebula-csi"
+export IMAGE_TAG="v1.0-expand-metadata"
 export ONE_XMLRPC="http://192.168.150.1:2633/RPC2" # Validation-lab example.
 export CEPH_HOST="172.20.0.86"                    # Validation-lab example.
 export CEPHFS_FILE_DS_ID=105
