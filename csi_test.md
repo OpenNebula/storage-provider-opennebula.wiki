@@ -19,7 +19,7 @@ spec:
   resources:
     requests:
       storage: 1024Mi
-  storageClassName: opennebula-fs
+  storageClassName: opennebula-local-rwo-ext4
 ```
 
 Apply the PVC using:
