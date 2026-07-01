@@ -19,36 +19,17 @@ Validation covers dynamic provisioning, simultaneous shared mounts, cross-pod wr
 
 Use target-environment credentials. The following IPs are validation-lab examples, not defaults:
 
-```shell
-set -euo pipefail
-export NAMESPACE=csi-validation
-export CSI_NS=kube-system
-export RELEASE=opennebula-csi
-export IMAGE_REPOSITORY="ghcr.io/opennebula-csi"
-export IMAGE_TAG="v1.0-expand-metadata"
-export ONE_XMLRPC="http://192.168.150.1:2633/RPC2" # Validation-lab example.
-export CEPH_HOST="172.20.0.86"                    # Validation-lab example.
-export CEPHFS_FILE_DS_ID=105
-export CEPHFS_NAME=cephfs
-export CEPHFS_SUBVOLUME_GROUP=csi
-```
-
 `ONE_XMLRPC` and `CEPH_HOST` may be different. `CEPH_HOST` must be reachable from Kubernetes controller and node pods.
 
 Clean any previous smoke-test resources:
 
 ```shell
 export PVC=cephfs-rwm-smoke
-export OLD_PV=""
 
-if kubectl -n "$NAMESPACE" get pvc "$PVC" >/dev/null 2>&1; then
-  export OLD_PV="$(kubectl -n "$NAMESPACE" get pvc "$PVC" -o jsonpath='{.spec.volumeName}')"
-fi
-
-kubectl -n "$NAMESPACE" delete pod \
+kubectl -n csi-validation delete pod \
   cephfs-rwm-writer-a cephfs-rwm-writer-b cephfs-rwm-writer-c cephfs-rwm-reader \
   --ignore-not-found --wait=false
-kubectl -n "$NAMESPACE" delete pvc "$PVC" --ignore-not-found --wait=false
+kubectl -n csi-validation delete pvc "$PVC" --ignore-not-found --wait=false
 ```
 
 ## 3. CephFS Backend Verification
@@ -60,6 +41,7 @@ ceph mds stat
 ceph mon dump
 ceph osd pool ls detail | grep -Ei 'cephfs|metadata|data' || true
 
+ceph fs volume create cephfs --placement="1"
 ceph fs subvolumegroup create cephfs csi || true
 ceph fs subvolumegroup ls cephfs
 ```
@@ -82,20 +64,20 @@ NAME = "cephfs-rwm-validation"
 TYPE = "FILE_DS"
 DS_MAD = "fs"
 TM_MAD = "local"
-SPARKAI_CSI_SHARE_BACKEND = "cephfs"
-SPARKAI_CSI_CEPHFS_FS_NAME = "cephfs"
-SPARKAI_CSI_CEPHFS_ROOT_PATH = "/"
-SPARKAI_CSI_CEPHFS_SUBVOLUME_GROUP = "csi"
-CEPH_HOST = "${CEPH_HOST}"
+OPENNEBULA_CSI_SHARE_BACKEND = "cephfs"
+OPENNEBULA_CSI_CEPHFS_FS_NAME = "cephfs"
+OPENNEBULA_CSI_CEPHFS_ROOT_PATH = "/"
+OPENNEBULA_CSI_CEPHFS_SUBVOLUME_GROUP = "csi"
+CEPH_HOST = "172.20.0.86"
 EOF
 
 onedatastore create /tmp/cephfs-rwm-validation-ds.conf || true
 onedatastore show "$CEPHFS_FILE_DS_ID" | grep -E \
-  'ID|NAME|TYPE|CEPH_HOST|SPARKAI_CSI_SHARE_BACKEND|SPARKAI_CSI_CEPHFS|STATE'
+  'ID|NAME|TYPE|CEPH_HOST|OPENNEBULA_CSI_SHARE_BACKEND|OPENNEBULA_CSI_CEPHFS|STATE'
 
 echo "Mount options line should be absent:"
 onedatastore show "$CEPHFS_FILE_DS_ID" \
-  | grep 'SPARKAI_CSI_CEPHFS_MOUNT_OPTIONS' || true
+  | grep 'OPENNEBULA_CSI_CEPHFS_MOUNT_OPTIONS' || true
 ```
 
 Expected:
@@ -105,12 +87,12 @@ ID: 105
 TYPE: FILE
 DS_MAD: fs
 TM_MAD: local
-SPARKAI_CSI_SHARE_BACKEND="cephfs"
-SPARKAI_CSI_CEPHFS_FS_NAME="cephfs"
-SPARKAI_CSI_CEPHFS_ROOT_PATH="/"
-SPARKAI_CSI_CEPHFS_SUBVOLUME_GROUP="csi"
+OPENNEBULA_CSI_SHARE_BACKEND="cephfs"
+OPENNEBULA_CSI_CEPHFS_FS_NAME="cephfs"
+OPENNEBULA_CSI_CEPHFS_ROOT_PATH="/"
+OPENNEBULA_CSI_CEPHFS_SUBVOLUME_GROUP="csi"
 CEPH_HOST="172.20.0.86"
-SPARKAI_CSI_CEPHFS_MOUNT_OPTIONS absent
+OPENNEBULA_CSI_CEPHFS_MOUNT_OPTIONS absent
 ```
 
 The `172.20.0.86` value is a validation-lab example, not a default. Set `CEPH_HOST` to a Ceph monitor address reachable from the Kubernetes controller and node pods.
@@ -118,7 +100,7 @@ The `172.20.0.86` value is a validation-lab example, not a default. Set `CEPH_HO
 The validated mounter was `ceph-fuse`. Do not set:
 
 ```text
-SPARKAI_CSI_CEPHFS_MOUNT_OPTIONS="defaults"
+OPENNEBULA_CSI_CEPHFS_MOUNT_OPTIONS="defaults"
 ```
 
 `ceph-fuse` rejects that value. See [Troubleshooting](csi_troubleshooting).
@@ -162,23 +144,23 @@ Create secrets without writing key values into documentation:
 export CEPHFS_USER_ID="opennebula-cephfs"
 export CEPHFS_USER_KEY="$(ceph auth get-key client.opennebula-cephfs)"
 
-kubectl -n "$CSI_NS" create secret generic cephfs-provisioner \
+kubectl -n kube-system create secret generic cephfs-provisioner \
   --from-literal=adminID="$CEPHFS_USER_ID" \
   --from-literal=adminKey="$CEPHFS_USER_KEY" \
   --dry-run=client -o yaml | kubectl apply -f -
 
-kubectl -n "$CSI_NS" create secret generic cephfs-node-stage \
+kubectl -n kube-system create secret generic cephfs-node-stage \
   --from-literal=userID="$CEPHFS_USER_ID" \
   --from-literal=userKey="$CEPHFS_USER_KEY" \
   --dry-run=client -o yaml | kubectl apply -f -
 
-kubectl -n "$CSI_NS" get secret cephfs-provisioner \
+kubectl -n kube-system get secret cephfs-provisioner \
   -o jsonpath='{.data.adminID}' | base64 -d | awk '{print "adminID="$0}'
-kubectl -n "$CSI_NS" get secret cephfs-provisioner \
+kubectl -n kube-system get secret cephfs-provisioner \
   -o jsonpath='{.data.adminKey}' | base64 -d | awk '{print "adminKey_present="($0!="" ? "yes" : "no")}'
-kubectl -n "$CSI_NS" get secret cephfs-node-stage \
+kubectl -n kube-system get secret cephfs-node-stage \
   -o jsonpath='{.data.userID}' | base64 -d | awk '{print "userID="$0}'
-kubectl -n "$CSI_NS" get secret cephfs-node-stage \
+kubectl -n kube-system get secret cephfs-node-stage \
   -o jsonpath='{.data.userKey}' | base64 -d | awk '{print "userKey_present="($0!="" ? "yes" : "no")}'
 ```
 
@@ -194,12 +176,12 @@ Use it as a starting point and replace the OpenNebula XML-RPC endpoint, credenti
 
 ```shell
 cat > /tmp/values-csi-patched-rwm-cephfs.yaml <<EOF
-oneApiEndpoint: "${ONE_XMLRPC}"
+oneApiEndpoint: http://192.168.150.1:2633/RPC2
 credentials:
   existingSecret: {name: "opennebula-csi-auth", key: "credentials"}
 image:
-  repository: "${IMAGE_REPOSITORY}"
-  tag: "${IMAGE_TAG}"
+  repository: ghcr.io/opennebula-csi
+  tag: v0.5.15-cephfs-rebase-2
   pullPolicy: "Always"
 driver:
   logLevel: 5
@@ -224,27 +206,27 @@ storageClasses:
     allowVolumeExpansion: true
     volumeBindingMode: Immediate
     parameters:
-      datastoreIDs: "${CEPHFS_FILE_DS_ID}"
+      datastoreIDs: "105"
       datastoreSelectionPolicy: ordered
-      sharedFilesystemSubvolumeGroup: "${CEPHFS_SUBVOLUME_GROUP}"
+      sharedFilesystemSubvolumeGroup: "csi"
       cephfsMounter: "fuse"
       csi.storage.k8s.io/provisioner-secret-name: cephfs-provisioner
-      csi.storage.k8s.io/provisioner-secret-namespace: ${CSI_NS}
+      csi.storage.k8s.io/provisioner-secret-namespace: kube-system
       csi.storage.k8s.io/controller-expand-secret-name: cephfs-provisioner
-      csi.storage.k8s.io/controller-expand-secret-namespace: ${CSI_NS}
+      csi.storage.k8s.io/controller-expand-secret-namespace: kube-system
       csi.storage.k8s.io/node-stage-secret-name: cephfs-node-stage
-      csi.storage.k8s.io/node-stage-secret-namespace: ${CSI_NS}
+      csi.storage.k8s.io/node-stage-secret-namespace: kube-system
 EOF
 
-helm upgrade --install "$RELEASE" ./helm/opennebula-csi \
-  --namespace "$CSI_NS" \
+helm upgrade --install opennebula-csi ./helm/opennebula-csi \
+  --namespace kube-system \
   --create-namespace \
   --values /tmp/values-csi-patched-rwm-cephfs.yaml
 
-kubectl -n "$CSI_NS" rollout status statefulset/opennebula-csi-controller --timeout=10m
-kubectl -n "$CSI_NS" rollout status daemonset/opennebula-csi-node --timeout=10m
+kubectl -n kube-system rollout status statefulset/opennebula-csi-controller --timeout=10m
+kubectl -n kube-system rollout status daemonset/opennebula-csi-node --timeout=10m
 
-kubectl -n "$CSI_NS" get pod opennebula-csi-controller-0 \
+kubectl -n kube-system get pod opennebula-csi-controller-0 \
   -o jsonpath='{range .spec.containers[?(@.name=="opennebula-csi")].env[*]}{.name}={"value="}{.value}{" valueFrom="}{.valueFrom.secretKeyRef.name}{"/"}{.valueFrom.secretKeyRef.key}{"\n"}{end}' \
   | grep -E 'ONE_XMLRPC|ONE_AUTH|ONE_CSI_DEFAULT_DATASTORES|ONE_CSI_ALLOWED_DATASTORE_TYPES|ONE_CSI_FEATURE_GATES'
 ```
@@ -269,7 +251,7 @@ mkdir -p "$VALIDATION_DIR"
 cat > "$VALIDATION_DIR/cephfs-rwm.yaml" <<EOF
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata: {name: ${PVC}, namespace: ${NAMESPACE}}
+metadata: {name: ${PVC}, namespace: csi-validation}
 spec:
   accessModes: [ReadWriteMany]
   storageClassName: ${SC}
@@ -277,7 +259,7 @@ spec:
 ---
 apiVersion: v1
 kind: Pod
-metadata: {name: cephfs-rwm-writer-a, namespace: ${NAMESPACE}}
+metadata: {name: cephfs-rwm-writer-a, namespace: csi-validation}
 spec:
   containers:
     - name: writer-a
@@ -288,7 +270,7 @@ spec:
 ---
 apiVersion: v1
 kind: Pod
-metadata: {name: cephfs-rwm-writer-b, namespace: ${NAMESPACE}}
+metadata: {name: cephfs-rwm-writer-b, namespace: csi-validation}
 spec:
   containers:
     - name: writer-b
@@ -299,15 +281,15 @@ spec:
 EOF
 
 kubectl apply -f "$VALIDATION_DIR/cephfs-rwm.yaml"
-kubectl -n "$NAMESPACE" wait pvc/"$PVC" --for=jsonpath='{.status.phase}'=Bound --timeout=10m
-kubectl -n "$NAMESPACE" wait pod/cephfs-rwm-writer-a --for=condition=Ready --timeout=10m
-kubectl -n "$NAMESPACE" wait pod/cephfs-rwm-writer-b --for=condition=Ready --timeout=10m
+kubectl -n csi-validation wait pvc/"$PVC" --for=jsonpath='{.status.phase}'=Bound --timeout=10m
+kubectl -n csi-validation wait pod/cephfs-rwm-writer-a --for=condition=Ready --timeout=10m
+kubectl -n csi-validation wait pod/cephfs-rwm-writer-b --for=condition=Ready --timeout=10m
 
-export PV="$(kubectl -n "$NAMESPACE" get pvc "$PVC" -o jsonpath='{.spec.volumeName}')"
+export PV="$(kubectl -n csi-validation get pvc "$PVC" -o jsonpath='{.spec.volumeName}')"
 
-kubectl -n "$NAMESPACE" exec cephfs-rwm-writer-a -- \
+kubectl -n csi-validation exec cephfs-rwm-writer-a -- \
   sh -c 'mount | grep /data; df -h /data; cat /data/from-a.txt /data/from-b.txt /data/shared-log.txt'
-kubectl -n "$NAMESPACE" exec cephfs-rwm-writer-b -- \
+kubectl -n csi-validation exec cephfs-rwm-writer-b -- \
   sh -c 'mount | grep /data; df -h /data; cat /data/from-a.txt /data/from-b.txt /data/shared-log.txt'
 ```
 
@@ -323,18 +305,18 @@ Both pods can read writer-a and writer-b files
 ## 8. Expansion
 
 ```shell
-kubectl -n "$NAMESPACE" patch pvc "$PVC" \
+kubectl -n csi-validation patch pvc "$PVC" \
   --type merge \
   -p '{"spec":{"resources":{"requests":{"storage":"4Gi"}}}}'
 
 for i in $(seq 1 40); do
   echo "=== expansion check $i ==="
-  kubectl -n "$NAMESPACE" get pvc "$PVC" -o wide || true
-  kubectl -n "$NAMESPACE" describe pvc "$PVC" \
+  kubectl -n csi-validation get pvc "$PVC" -o wide || true
+  kubectl -n csi-validation describe pvc "$PVC" \
     | grep -E 'ExternalExpanding|Resizing|VolumeResizeSuccessful|NodeResizeError|FileSystemResize|Warning|Error|Failed|capacity|storage' || true
-  kubectl -n "$NAMESPACE" exec cephfs-rwm-writer-a -- sh -c 'df -h /data; cat /data/shared-log.txt' || true
-  kubectl -n "$NAMESPACE" exec cephfs-rwm-writer-b -- sh -c 'df -h /data; cat /data/shared-log.txt' || true
-  if kubectl -n "$NAMESPACE" get pvc "$PVC" -o jsonpath='{.status.capacity.storage}' | grep -q '^4Gi$'; then
+  kubectl -n csi-validation exec cephfs-rwm-writer-a -- sh -c 'df -h /data; cat /data/shared-log.txt' || true
+  kubectl -n csi-validation exec cephfs-rwm-writer-b -- sh -c 'df -h /data; cat /data/shared-log.txt' || true
+  if kubectl -n csi-validation get pvc "$PVC" -o jsonpath='{.status.capacity.storage}' | grep -q '^4Gi$'; then
     echo "PVC status capacity is 4Gi."
     break
   fi
@@ -361,15 +343,15 @@ See [Troubleshooting](csi_troubleshooting).
 ## 9. Pod Churn and Remount Persistence
 
 ```shell
-kubectl -n "$NAMESPACE" delete pod cephfs-rwm-writer-a --wait=true
+kubectl -n csi-validation delete pod cephfs-rwm-writer-a --wait=true
 
-kubectl -n "$NAMESPACE" exec cephfs-rwm-writer-b -- \
+kubectl -n csi-validation exec cephfs-rwm-writer-b -- \
   sh -c 'echo "writer-b after writer-a delete" >> /data/shared-log.txt; df -h /data; cat /data/from-a.txt /data/from-b.txt /data/shared-log.txt'
 
 cat > "$VALIDATION_DIR/writer-c.yaml" <<EOF
 apiVersion: v1
 kind: Pod
-metadata: {name: cephfs-rwm-writer-c, namespace: ${NAMESPACE}}
+metadata: {name: cephfs-rwm-writer-c, namespace: csi-validation}
 spec:
   restartPolicy: Never
   containers:
@@ -381,10 +363,10 @@ spec:
 EOF
 
 kubectl apply -f "$VALIDATION_DIR/writer-c.yaml"
-kubectl -n "$NAMESPACE" wait pod/cephfs-rwm-writer-c --for=condition=Ready --timeout=10m
-kubectl -n "$NAMESPACE" exec cephfs-rwm-writer-b -- \
+kubectl -n csi-validation wait pod/cephfs-rwm-writer-c --for=condition=Ready --timeout=10m
+kubectl -n csi-validation exec cephfs-rwm-writer-b -- \
   sh -c 'df -h /data; cat /data/from-a.txt /data/from-b.txt /data/from-c.txt /data/shared-log.txt'
-kubectl -n "$NAMESPACE" exec cephfs-rwm-writer-c -- \
+kubectl -n csi-validation exec cephfs-rwm-writer-c -- \
   sh -c 'df -h /data; cat /data/from-a.txt /data/from-b.txt /data/from-c.txt /data/shared-log.txt'
 ```
 
@@ -400,13 +382,13 @@ Mounted filesystem remains 4.0G
 ## 10. Reader Writeback
 
 ```shell
-kubectl -n "$NAMESPACE" delete pod cephfs-rwm-writer-b cephfs-rwm-writer-c \
+kubectl -n csi-validation delete pod cephfs-rwm-writer-b cephfs-rwm-writer-c \
   --wait=true --ignore-not-found
 
 cat > "$VALIDATION_DIR/reader.yaml" <<EOF
 apiVersion: v1
 kind: Pod
-metadata: {name: cephfs-rwm-reader, namespace: ${NAMESPACE}}
+metadata: {name: cephfs-rwm-reader, namespace: csi-validation}
 spec:
   restartPolicy: Never
   containers:
@@ -418,8 +400,8 @@ spec:
 EOF
 
 kubectl apply -f "$VALIDATION_DIR/reader.yaml"
-kubectl -n "$NAMESPACE" wait pod/cephfs-rwm-reader --for=condition=Ready --timeout=10m
-kubectl -n "$NAMESPACE" exec cephfs-rwm-reader -- \
+kubectl -n csi-validation wait pod/cephfs-rwm-reader --for=condition=Ready --timeout=10m
+kubectl -n csi-validation exec cephfs-rwm-reader -- \
   sh -c 'df -h /data; cat /data/from-a.txt /data/from-b.txt /data/from-c.txt /data/shared-log.txt; echo "reader verified remount" >> /data/shared-log.txt'
 ```
 
@@ -438,14 +420,14 @@ Capture the PVC, PV backend hints, and CephFS subvolumes:
 
 ```shell
 echo "=== PVC ==="
-kubectl -n "$NAMESPACE" get pvc "$PVC" -o wide
+kubectl -n csi-validation get pvc "$PVC" -o wide
 
 echo "=== PV backend hints ==="
 kubectl get pv "$PV" -o yaml | grep -Ei \
   'volumeHandle|cephfs|subvolume|datastore|backend|share|path|volumeAttributes|nodeStageSecretRef|controllerExpandSecretRef' || true
 
 echo "=== CephFS subvolumes ==="
-ceph fs subvolume ls "$CEPHFS_NAME" --group_name "$CEPHFS_SUBVOLUME_GROUP" || true
+ceph fs subvolume ls cephfs --group_name csi || true
 ```
 
 Expected verdict:
@@ -468,17 +450,17 @@ Cleanup: PASS
 ## 12. Cleanup
 
 ```shell
-kubectl -n "$NAMESPACE" delete pod \
+kubectl -n csi-validation delete pod \
   cephfs-rwm-writer-a cephfs-rwm-writer-b cephfs-rwm-writer-c cephfs-rwm-reader \
   --ignore-not-found --wait=true
 
-kubectl -n "$NAMESPACE" delete pvc "$PVC" --ignore-not-found --wait=false
+kubectl -n csi-validation delete pvc "$PVC" --ignore-not-found --wait=false
 
 for i in $(seq 1 90); do
-  kubectl -n "$NAMESPACE" get pvc "$PVC" || true
+  kubectl -n csi-validation get pvc "$PVC" || true
   kubectl get pv "$PV" || true
-  ceph fs subvolume ls "$CEPHFS_NAME" --group_name "$CEPHFS_SUBVOLUME_GROUP" || true
-  if ! kubectl -n "$NAMESPACE" get pvc "$PVC" >/dev/null 2>&1 \
+  ceph fs subvolume ls cephfs --group_name csi || true
+  if ! kubectl -n csi-validation get pvc "$PVC" >/dev/null 2>&1 \
      && ! kubectl get pv "$PV" >/dev/null 2>&1; then
     echo "PASS: Kubernetes PVC/PV cleaned up."
     break

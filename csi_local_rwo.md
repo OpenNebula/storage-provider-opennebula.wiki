@@ -18,17 +18,9 @@ The flow expands a PVC from `2Gi` to `4Gi`, captures CSI requested-size metadata
 Use environment-specific credentials. The validation namespace and CSI namespace were:
 
 ```shell
-set -euo pipefail
-export NAMESPACE=csi-validation
-export CSI_NS=kube-system
-export RELEASE=opennebula-csi
-export IMAGE_REPOSITORY="ghcr.io/opennebula-csi"
-export IMAGE_TAG="v1.0-expand-metadata"
-export ONE_XMLRPC="http://192.168.150.1:2633/RPC2" # Validation-lab example only.
+kubectl get ns csi-validation || kubectl create namespace csi-validation
 
-kubectl get ns "$NAMESPACE" || kubectl create namespace "$NAMESPACE"
-
-kubectl -n "$CSI_NS" create secret generic opennebula-csi-auth \
+kubectl -n kube-system create secret generic opennebula-csi-auth \
   --from-literal=credentials='<OPENNEBULA_USER>:<OPENNEBULA_PASSWORD>' \
   --dry-run=client -o yaml | kubectl apply -f -
 ```
@@ -96,14 +88,14 @@ The RWO profile includes local and Ceph RBD StorageClasses so the same flow can 
 
 ```shell
 cat > /tmp/values-csi-patched-rwo.yaml <<EOF
-oneApiEndpoint: "${ONE_XMLRPC}"
+oneApiEndpoint: "http://192.168.150.1:2633/RPC2"
 credentials:
   existingSecret:
     name: "opennebula-csi-auth"
     key: "credentials"
 image:
-  repository: "${IMAGE_REPOSITORY}"
-  tag: "${IMAGE_TAG}"
+  repository: "ghcr.io/opennebula-csi"
+  tag: "v1.0-expand-metadata"
   pullPolicy: "Always"
 driver:
   logLevel: 5
@@ -146,8 +138,8 @@ storageClasses:
     parameters: {datastoreIDs: "1", datastoreSelectionPolicy: ordered, fsType: xfs}
 EOF
 
-helm upgrade --install "$RELEASE" ./helm/opennebula-csi \
-  --namespace "$CSI_NS" \
+helm upgrade --install opennebula-csi ./helm/opennebula-csi \
+  --namespace kube-system \
   --create-namespace \
   --values /tmp/values-csi-patched-rwo.yaml
 ```
@@ -183,7 +175,7 @@ mkdir -p "$VALIDATION_DIR"
 cat > "$VALIDATION_DIR/rwo-test.yaml" <<EOF
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata: {name: ${PVC}, namespace: ${NAMESPACE}}
+metadata: {name: ${PVC}, namespace: csi-validation}
 spec:
   accessModes: [ReadWriteOnce]
   storageClassName: ${SC}
@@ -191,7 +183,7 @@ spec:
 ---
 apiVersion: v1
 kind: Pod
-metadata: {name: ${POD}, namespace: ${NAMESPACE}}
+metadata: {name: ${POD}, namespace: csi-validation}
 spec:
   restartPolicy: Never
   containers:
@@ -203,15 +195,15 @@ spec:
 EOF
 
 kubectl apply -f "$VALIDATION_DIR/rwo-test.yaml"
-kubectl -n "$NAMESPACE" wait pod/"$POD" --for=condition=Ready --timeout=10m
+kubectl -n csi-validation wait pod/"$POD" --for=condition=Ready --timeout=10m
 
-export PV="$(kubectl -n "$NAMESPACE" get pvc "$PVC" -o jsonpath='{.spec.volumeName}')"
+export PV="$(kubectl -n csi-validation get pvc "$PVC" -o jsonpath='{.spec.volumeName}')"
 export IMG="$(oneimage list | awk -v pv="$PV" '$0 ~ pv {print $1; exit}')"
-export NODE="$(kubectl -n "$NAMESPACE" get pod "$POD" -o jsonpath='{.spec.nodeName}')"
+export NODE="$(kubectl -n csi-validation get pod "$POD" -o jsonpath='{.spec.nodeName}')"
 export VM_ID="$(onevm list | awk -v n="$NODE" '$0 ~ n {print $1; exit}')"
 
-kubectl -n "$NAMESPACE" logs "$POD"
-kubectl -n "$NAMESPACE" describe pvc "$PVC"
+kubectl -n csi-validation logs "$POD"
+kubectl -n csi-validation describe pvc "$PVC"
 kubectl get pv "$PV" -o yaml
 oneimage show -x "$IMG"
 onevm show "$VM_ID"
@@ -229,14 +221,14 @@ probe.txt contains the writer probe value
 ## 6. Expansion
 
 ```shell
-kubectl -n "$NAMESPACE" patch pvc "$PVC" \
+kubectl -n csi-validation patch pvc "$PVC" \
   --type merge \
   -p '{"spec":{"resources":{"requests":{"storage":"4Gi"}}}}'
 
 for i in $(seq 1 30); do
   echo "=== expansion check $i ==="
-  kubectl -n "$NAMESPACE" get pvc "$PVC" -o wide || true
-  kubectl -n "$NAMESPACE" exec "$POD" -- \
+  kubectl -n csi-validation get pvc "$PVC" -o wide || true
+  kubectl -n csi-validation exec "$POD" -- \
     sh -c 'mount | grep /data; df -h /data; cat /data/probe.txt' || true
   sleep 10
 done
@@ -275,7 +267,7 @@ The canonical OpenNebula image `<SIZE>` may remain stale after local expansion. 
 ## 8. Detach and Reattach
 
 ```shell
-kubectl -n "$NAMESPACE" delete pod "$POD" --wait=true
+kubectl -n csi-validation delete pod "$POD" --wait=true
 
 for i in $(seq 1 90); do
   echo "=== detach check $i ==="
@@ -290,7 +282,7 @@ done
 cat > "$VALIDATION_DIR/rwo-reader.yaml" <<EOF
 apiVersion: v1
 kind: Pod
-metadata: {name: ${PVC}-reader, namespace: ${NAMESPACE}}
+metadata: {name: ${PVC}-reader, namespace: csi-validation}
 spec:
   restartPolicy: Never
   containers:
@@ -302,8 +294,8 @@ spec:
 EOF
 
 kubectl apply -f "$VALIDATION_DIR/rwo-reader.yaml"
-kubectl -n "$NAMESPACE" wait pod/"${PVC}-reader" --for=condition=Ready --timeout=10m
-kubectl -n "$NAMESPACE" exec "${PVC}-reader" -- \
+kubectl -n csi-validation wait pod/"${PVC}-reader" --for=condition=Ready --timeout=10m
+kubectl -n csi-validation exec "${PVC}-reader" -- \
   sh -c 'mount | grep /data; df -h /data; cat /data/probe.txt'
 ```
 
@@ -336,9 +328,9 @@ For known errors, see [Troubleshooting](csi_troubleshooting).
 ## 10. Cleanup
 
 ```shell
-kubectl -n "$NAMESPACE" delete pod --all --ignore-not-found
-kubectl -n "$NAMESPACE" delete pvc "$PVC" --ignore-not-found --wait=false
-kubectl -n "$NAMESPACE" get pvc "$PVC" || true
+kubectl -n csi-validation delete pod --all --ignore-not-found
+kubectl -n csi-validation delete pvc "$PVC" --ignore-not-found --wait=false
+kubectl -n csi-validation get pvc "$PVC" || true
 kubectl get pv "$PV" || true
 oneimage show "$IMG" || true
 ```

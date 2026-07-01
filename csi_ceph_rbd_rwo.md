@@ -24,8 +24,7 @@ snapshotter:
 Use the namespace variables from the shared RWO profile:
 
 ```shell
-export NAMESPACE=csi-validation
-kubectl get ns "$NAMESPACE" || kubectl create namespace "$NAMESPACE"
+kubectl get ns csi-validation || kubectl create namespace csi-validation
 ```
 
 ## 3. Datastore Verification
@@ -115,7 +114,7 @@ mkdir -p "$VALIDATION_DIR"
 cat > "$VALIDATION_DIR/rwo-test.yaml" <<EOF
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata: {name: ${PVC}, namespace: ${NAMESPACE}}
+metadata: {name: ${PVC}, namespace: csi-validation}
 spec:
   accessModes: [ReadWriteOnce]
   storageClassName: ${SC}
@@ -123,7 +122,7 @@ spec:
 ---
 apiVersion: v1
 kind: Pod
-metadata: {name: ${POD}, namespace: ${NAMESPACE}}
+metadata: {name: ${POD}, namespace: csi-validation}
 spec:
   restartPolicy: Never
   containers:
@@ -135,13 +134,13 @@ spec:
 EOF
 
 kubectl apply -f "$VALIDATION_DIR/rwo-test.yaml"
-kubectl -n "$NAMESPACE" wait pod/"$POD" --for=condition=Ready --timeout=10m
+kubectl -n csi-validation wait pod/"$POD" --for=condition=Ready --timeout=10m
 
-export PV="$(kubectl -n "$NAMESPACE" get pvc "$PVC" -o jsonpath='{.spec.volumeName}')"
+export PV="$(kubectl -n csi-validation get pvc "$PVC" -o jsonpath='{.spec.volumeName}')"
 export IMG="$(oneimage list | awk -v pv="$PV" '$0 ~ pv {print $1; exit}')"
 
-kubectl -n "$NAMESPACE" logs "$POD"
-kubectl -n "$NAMESPACE" describe pvc "$PVC"
+kubectl -n csi-validation logs "$POD"
+kubectl -n csi-validation describe pvc "$PVC"
 kubectl get pv "$PV" -o yaml
 oneimage show -x "$IMG"
 ```
@@ -149,14 +148,14 @@ oneimage show -x "$IMG"
 ## 6. Expansion
 
 ```shell
-kubectl -n "$NAMESPACE" patch pvc "$PVC" \
+kubectl -n csi-validation patch pvc "$PVC" \
   --type merge \
   -p '{"spec":{"resources":{"requests":{"storage":"4Gi"}}}}'
 
 for i in $(seq 1 30); do
   echo "=== expansion check $i ==="
-  kubectl -n "$NAMESPACE" get pvc "$PVC" -o wide || true
-  kubectl -n "$NAMESPACE" exec "$POD" -- \
+  kubectl -n csi-validation get pvc "$PVC" -o wide || true
+  kubectl -n csi-validation exec "$POD" -- \
     sh -c 'mount | grep /data; df -h /data; cat /data/probe.txt' || true
   sleep 10
 done
@@ -177,7 +176,7 @@ CSI requested-size metadata exists
 ## 7. Detach and Reattach
 
 ```shell
-kubectl -n "$NAMESPACE" delete pod "$POD" --wait=true
+kubectl -n csi-validation delete pod "$POD" --wait=true
 
 for i in $(seq 1 90); do
   echo "=== detach check $i ==="
@@ -192,7 +191,7 @@ done
 cat > "$VALIDATION_DIR/rwo-reader.yaml" <<EOF
 apiVersion: v1
 kind: Pod
-metadata: {name: ${PVC}-reader, namespace: ${NAMESPACE}}
+metadata: {name: ${PVC}-reader, namespace: csi-validation}
 spec:
   restartPolicy: Never
   containers:
@@ -204,8 +203,8 @@ spec:
 EOF
 
 kubectl apply -f "$VALIDATION_DIR/rwo-reader.yaml"
-kubectl -n "$NAMESPACE" wait pod/"${PVC}-reader" --for=condition=Ready --timeout=10m
-kubectl -n "$NAMESPACE" exec "${PVC}-reader" -- \
+kubectl -n csi-validation wait pod/"${PVC}-reader" --for=condition=Ready --timeout=10m
+kubectl -n csi-validation exec "${PVC}-reader" -- \
   sh -c 'mount | grep /data; df -h /data; cat /data/probe.txt'
 ```
 
@@ -242,9 +241,9 @@ Ceph RBD is backed by shared or remote storage. Volumes can be reattached across
 ## 9. Cleanup
 
 ```shell
-kubectl -n "$NAMESPACE" delete pod --all --ignore-not-found
-kubectl -n "$NAMESPACE" delete pvc "$PVC" --ignore-not-found --wait=false
-kubectl -n "$NAMESPACE" get pvc "$PVC" || true
+kubectl -n csi-validation delete pod --all --ignore-not-found
+kubectl -n csi-validation delete pvc "$PVC" --ignore-not-found --wait=false
+kubectl -n csi-validation get pvc "$PVC" || true
 kubectl get pv "$PV" || true
 oneimage show "$IMG" || true
 ```

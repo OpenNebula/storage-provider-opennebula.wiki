@@ -1,5 +1,4 @@
 * [Overview](csi_intro)
-* [Installation and Requirements](csi_install)
 * [Storage Backends](csi_storage_backends)
   * [Local RWO](csi_local_rwo)
   * [Ceph RBD RWO](csi_ceph_rbd_rwo)

@@ -15,7 +15,6 @@ The OpenNebula Kubernetes CSI driver provides persistent storage integration for
 ## Contents
 
 * [Overview](csi_intro)
-* [Installation and Requirements](csi_install)
 * [Storage Backends](csi_storage_backends)
   * [Local RWO](csi_local_rwo)
   * [Ceph RBD RWO](csi_ceph_rbd_rwo)
